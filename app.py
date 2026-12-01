@@ -5,7 +5,18 @@ import streamlit as st
 from openai import OpenAI
 
 # ---------- Page setup ----------
-st.set_page_config(page_title="Study Buddy AI", page_icon="📚", layout="centered")
+LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
+HAS_LOGO = os.path.exists(LOGO_PATH)
+
+st.set_page_config(
+    page_title="Study Buddy AI",
+    page_icon=LOGO_PATH if HAS_LOGO else "📚",  # icon in the browser tab
+    layout="centered",
+)
+
+if HAS_LOGO:
+    # logo at the top of the sidebar
+    st.logo(LOGO_PATH, size="large")
 
 MODEL = "llama-3.3-70b-versatile"  # free on Groq; change if Groq retires it
 BASE_URL = "https://api.groq.com/openai/v1"
@@ -62,7 +73,12 @@ st.session_state.setdefault("chat", [])
 st.session_state.setdefault("quiz", [])
 st.session_state.setdefault("quiz_id", 0)
 
-st.title("📚 Study Buddy AI")
+if HAS_LOGO:
+    col_logo, col_title = st.columns([1, 6], vertical_alignment="center")
+    col_logo.image(LOGO_PATH, width=70)
+    col_title.title("Study Buddy AI")
+else:
+    st.title("📚 Study Buddy AI")
 st.caption("Your personal tutor. Ask doubts, get simple explanations, and test yourself.")
 
 tab_chat, tab_explain, tab_quiz = st.tabs(["💬 Ask a doubt", "🧒 Explain simply", "📝 Quiz me"])
