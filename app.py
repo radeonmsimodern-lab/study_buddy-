@@ -5,25 +5,9 @@ import streamlit as st
 from openai import OpenAI
 
 # ---------- Page setup ----------
-LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
-HAS_LOGO = os.path.exists(LOGO_PATH)
+st.set_page_config(page_title="Study Buddy AI", page_icon="📚", layout="centered")
 
-st.set_page_config(
-    page_title="Study Buddy AI",
-    page_icon=LOGO_PATH if HAS_LOGO else "📚",  # icon in the browser tab
-    layout="centered",
-)
-
-if HAS_LOGO:
-    # logo at the top of the sidebar
-    st.logo(LOGO_PATH, size="large")
-
-# Models are tried in order. If Groq retires one, the app moves to the next.
-MODELS = [
-    "openai/gpt-oss-120b",
-    "openai/gpt-oss-20b",
-    "llama-3.3-70b-versatile",
-]
+MODEL = "llama-3.3-70b-versatile"  # free on Groq; change if Groq retires it
 BASE_URL = "https://api.groq.com/openai/v1"
 
 # ---------- Sidebar: settings ----------
@@ -57,33 +41,20 @@ BASE_PERSONA = (
 
 def ask(system_prompt, messages, json_mode=False, temperature=0.5):
     """Send a request to the model and return the reply text."""
-    last_error = None
-    for model in MODELS:
-        kwargs = {}
-        if json_mode:
-            kwargs["response_format"] = {"type": "json_object"}
-        if "gpt-oss" in model:
-            # keeps the "thinking" short so answers are fast and not cut off
-            kwargs["extra_body"] = {"reasoning_effort": "low"}
-        try:
-            resp = client.chat.completions.create(
-                model=model,
-                messages=[{"role": "system", "content": system_prompt}] + messages,
-                temperature=temperature,
-                max_tokens=4000,
-                **kwargs,
-            )
-            return resp.choices[0].message.content or ""
-        except Exception as e:  # network error, bad key, rate limit, retired model...
-            last_error = e
-            text = str(e).lower()
-            model_problem = (
-                "model" in text
-                and ("does not exist" in text or "decommissioned" in text or "not found" in text)
-            )
-            if not model_problem:
-                break  # a different problem (key, limit, internet): trying other models won't help
-    return f"⚠️ Something went wrong: {last_error}"
+    kwargs = {}
+    if json_mode:
+        kwargs["response_format"] = {"type": "json_object"}
+    try:
+        resp = client.chat.completions.create(
+            model=MODEL,
+            messages=[{"role": "system", "content": system_prompt}] + messages,
+            temperature=temperature,
+            max_tokens=1500,
+            **kwargs,
+        )
+        return resp.choices[0].message.content
+    except Exception as e:  # network error, bad key, rate limit, etc.
+        return f"⚠️ Something went wrong: {e}"
 
 
 # ---------- Session state ----------
@@ -91,12 +62,7 @@ st.session_state.setdefault("chat", [])
 st.session_state.setdefault("quiz", [])
 st.session_state.setdefault("quiz_id", 0)
 
-if HAS_LOGO:
-    col_logo, col_title = st.columns([1, 6], vertical_alignment="center")
-    col_logo.image(LOGO_PATH, width=70)
-    col_title.title("Study Buddy AI")
-else:
-    st.title("📚 Study Buddy AI")
+st.title("📚 Study Buddy AI")
 st.caption("Your personal tutor. Ask doubts, get simple explanations, and test yourself.")
 
 tab_chat, tab_explain, tab_quiz = st.tabs(["💬 Ask a doubt", "🧒 Explain simply", "📝 Quiz me"])
